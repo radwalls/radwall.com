@@ -1,16 +1,85 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' blob:; base-uri 'none'">
-<title>Private page · Radwall</title>
-<style id="welcome">@font-face{font-family:Rajdhani;font-weight:600;src:url("./Rajdhani-SemiBold.woff2") format("woff2")}body{margin:0;background:#0b0d0e;color:#e2e5e3;font:600 18px/1.6 Rajdhani,sans-serif}main{max-width:32em;margin:26vh auto;padding:2rem}h1{font:600 28px Rajdhani,sans-serif;letter-spacing:.09em}a{color:#cbff50}</style>
-<script src="./launch.js?v=2" defer></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; object-src 'none'">
+<title>Kaolan · Radwall</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="mark.svg">
+<script defer src="presets.js"></script><script defer src="probe.js"></script><script defer src="main.js"></script>
 </head>
 <body>
-<main><h1>RADWALL</h1><p role="status">Checking private access…</p><a href="https://kaolan-amp-lab.radwalls.chatgpt.site/radwall/">Continue with your account</a></main>
-</body>
-</html>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="power" viewBox="0 0 24 24"><path d="M12 2v10M6.5 5a9 9 0 1 0 11 0"/></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M3 6h10m4 0h4M3 12h3m4 0h11M3 18h12m4 0h2"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
+<symbol id="cab" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8" cy="8" r="2.6"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/><circle cx="16" cy="16" r="2.6"/></symbol>
+<symbol id="cho" viewBox="0 0 24 24"><path d="M1 18c7 0 8-12 13-12s6 6 9 6M1 9c4 0 6 9 10 9S16 8 23 7"/></symbol>
+<symbol id="dly" viewBox="0 0 24 24"><path d="M2 2v20M7 4v16M12 6v12M17 8v8M22 10v4"/></symbol>
+<symbol id="rev" viewBox="0 0 24 24"><path d="M2 9v6M6 5v14M10 2v20M14 7v10M18 4v16M22 10v4"/></symbol>
+</svg>
+<main>
+<header>
+<div class="brand"><img src="mark.svg" alt="">KAOLAN <span>WALL AUDIO</span></div>
+<div class="preset"><select id="patch" aria-label="Factory preset"></select></div>
+<div class="tools">
+<button id="demo"><svg><use href="#play"/></svg><span>Try demo</span></button>
+<button id="settings" title="Audio settings" aria-label="Audio settings"><svg><use href="#gear"/></svg></button>
+<button class="lime" id="start"><svg><use href="#power"/></svg><span>Start audio</span></button>
+</div>
+</header>
+<div role="alert" id="problem" hidden></div><div class="rack">
+<section id="hero">
+<div class="voice"><div id="model">Umbra &nbsp; / &nbsp; Boost</div>
+<h1>Rhythm</h1><nav aria-label="Amplifier channel"><button data-mode="0">Rhythm</button><button data-mode="1">Lead</button><button data-mode="2">Clean</button></nav></div>
+<div class="meters">
+<div class="meter"><div>Input <span id="inputDb">&lt; -70 dB</span></div><i></i></div>
+<div class="meter"><div>Output <span id="outputDb">&lt; -70 dB</span></div><i></i></div>
+</div>
+</section>
+<section class="latency">
+<div class="read"><svg><use href="#wave"/></svg><div><label>Round trip</label><strong id="lat">— <small>ms</small></strong></div></div>
+<div><label>Input estimate</label><b id="inputLat">— ms</b></div>
+<div><label>Output estimate</label><b id="outputLat">— ms</b></div>
+<div><label>Sample rate</label><b id="sr">— kHz</b></div>
+<div><label>Audio block</label><b id="block">— frames</b></div>
+<button id="measure">Measure latency</button>
+</section>
+<section class="amp" aria-label="Amplifier" id="amp"></section>
+<section class="modules">
+<article class="cab"><h2><svg><use href="#cab"/></svg>Cabinet</h2><div class="cabsel"><select id="cab" aria-label="Cabinet"><option value="0">4×12 · Center + edge</option><option value="1">4×12 · Focus</option><option value="2">Cabinet off</option></select></div><div class="row" id="cabRow"></div></article>
+<article><h2><svg><use href="#cho"/></svg>Chorus<button role="switch" aria-label="Chorus" data-toggle="20"></button></h2><div id="chorusWave" class="graph"></div><div class="row" id="chorusRow"></div></article>
+<article><h2><svg><use href="#dly"/></svg>Delay<button role="switch" aria-label="Delay" data-toggle="21"></button></h2><div id="delayWave" class="graph"></div><div class="row" id="delayRow"></div></article>
+<article><h2><svg><use href="#rev"/></svg>Reverb<button role="switch" aria-label="Reverb" data-toggle="22"></button></h2><div id="roomWave" class="graph"></div><div class="row" id="roomRow"></div></article>
+</section>
+<footer><div id="status" role="status">Audio off · Use headphones for live monitoring.</div><div class="right"><button id="bypass" aria-pressed="false">Bypass</button><span id="engine">Kaolan · Full</span></div></footer>
+</div>
+</main>
+<dialog id="setup"><form method="dialog"><button class="close" aria-label="Close">×</button></form>
+<h2>Audio settings</h2>
+<p id="setupInfo">Allow audio input to choose your interface. Use headphones and turn off direct monitoring to hear Kaolan alone.</p>
+<label>Input device<select id="device"><option value="">System default</option></select></label>
+<label>Input channel<select id="channel"><option value="0">1 · Left / mono</option><option value="1">2 · Right</option></select></label>
+<label>Output device<select id="sink"><option value="default">System default</option></select></label>
+<label>Amp quality<select id="quality"><option value="full">Full · 4× oversampling</option><option value="lite">Lite · Lower CPU</option></select></label>
+<details id="local"><summary>Local tone bank</summary>
+ <p>Open a Kaolan .voices file from this device. It stays in this tab. Changing banks stops audio.</p>
+ <input type="file" id="bankFile" accept=".voices,.bin" hidden>
+ <button id="bankButton">Open tone bank</button> <button id="factory" hidden>Use built-in tones</button>
+ <p role="status" id="bankState"></p></details>
+<div id="levels" class="row"></div>
+<p id="ioState"></p><button id="monitor" aria-pressed="false" hidden>Enable monitor</button>
+<div class="actions"><button id="connect">Connect input</button><button id="apply" class="lime">Done</button></div>
+</dialog>
+<dialog id="test">
+<form method="dialog"><button class="close" aria-label="Close">×</button></form>
+<h2><svg><use href="#wave"/></svg>Round-trip latency</h2>
+<p>Three short test sounds travel from your output back to the selected input. Monitoring stays muted during the test.</p>
+<p>For an interface test, connect a spare line output to a line input. Turn direct monitoring off and start at low volume. For an acoustic test, use a speaker and a nearby mic. A guitar alone won't return the signal.</p>
+<div class="result" id="result">— ms</div>
+<p id="detail" role="status">This measures the browser and device path under load. It excludes amp coloration and effect tails.</p>
+<div class="actions"><button id="route">Audio settings</button><button class="lime" id="run">Run test</button></div>
+</dialog>
+</body></html>
