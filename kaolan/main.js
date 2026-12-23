@@ -1,10 +1,11 @@
+'use strict'
 if(location.hash)history.replaceState(null,'',location.pathname+location.search)
 'use strict'
 const $=id=>document.getElementById(id),each=(s,fn)=>document.querySelectorAll(s).forEach(fn)
 const names=['Rhythm','Lead','Clean'],personalModels=['Generator 120   /   Plumes','Generator 120   /   Red','80s Clean   /   Comp']
 const stockModels=['Umbra / Boost','Halo / Sustain','Glass / Comp']
 let models=stockModels,voices=null
-let banks=[0,4,8].map(i=>patches[i][1].slice()),chosen=[0,4,8],mode=0,trim=[0,-6]
+let outputEdited=false;let banks=[0,4,8].map(i=>patches[i][1].slice()),chosen=[0,4,8],mode=0,trim=[0,-6]
 const controls=[
  ['Gate',-85,-25,1],['Tight',0,10,.1],['Gain',0,10,.1],['Bass',0,10,.1],['Middle',0,10,.1],['Treble',0,10,.1],['Presence',0,10,.1],['Depth',0,10,.1],
  ['Edge',0,100,1],['Low cut',30,180,1],['High cut',3500,16000,100],['Mix',0,100,1],['Mix',0,100,1],['Time',40,1000,1],['Feedback',0,82,1],['Mix',0,100,1],['Size',0,100,1],null,['Level',-18,12,.1],['Rate',.05,3,.01],['Input',-24,24,.1],['Output',-36,12,.1]]
@@ -20,7 +21,7 @@ function show(i){
 }
 function change(i,n){
  const [,lo,hi,step]=controls[i],value=Number(Math.max(lo,Math.min(hi,Math.round(n/step)*step)).toFixed(2))
- if(i>=20)trim[i-20]=value;else banks[mode][i]=value
+ if(i>=20){if(i===21)outputEdited=true;trim[i-20]=value;}else banks[mode][i]=value
  show(i);post();if([11,19,14,13,16].includes(i))graphs()
 }
 function addDial(container,i){
@@ -118,7 +119,7 @@ async function createEngine(id){
  const ac=ctx=new AudioContext({latencyHint:'interactive',sampleRate:48000})
  const resume=ac.resume()
  if(voices&&!compiled)compiled=get('engine.wasm').then(b=>WebAssembly.compile(b)).catch(e=>{compiled=null;throw e})
- const [module]=await Promise.all([voices?compiled:null,ac.audioWorklet.addModule('amp.js'),resume])
+ const [module]=await Promise.all([voices?compiled:null,ac.audioWorklet.addModule('amp.js?v=4'),resume])
  if(ticket!==id)return
  if(ac.sampleRate!==48000)throw Error('This audio device needs a 48 kHz browser context.')
  if($('sink').value!=='default'&&ac.setSinkId)await ac.setSinkId($('sink').value)
@@ -263,6 +264,8 @@ const builtinCabs=['4×12 · Center + edge','4×12 · Focus']
 function selectBank(data){
  stop();resetResult()
  voices=data
+ if(!outputEdited)trim[1]=data?0:-6
+ $('quality').value='full'
  models=data?personalModels:stockModels
  const cabs=data?['Mesa OS · SM57 + SM58','Mesa OS · Dual mic']:builtinCabs
  cabs.forEach((name,i)=>$('cab').options[i].textContent=name)
@@ -274,17 +277,50 @@ function selectBank(data){
  elems[8].setAttribute('aria-label','cab '+mic)
  display();labels()
 }
-$('factory').onclick=()=>selectBank(null)
+function bankStore(action,bank){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('kaolan-local',1)
+  req.onupgradeneeded=()=>req.result.createObjectStore('banks')
+  req.onerror=req.onblocked=()=>reject(Error('Storage unavailable'))
+  req.onsuccess=()=>{
+   const db=req.result
+   const tx=db.transaction('banks',action==='get'?'readonly':'readwrite')
+   const store=tx.objectStore('banks')
+   const op=action==='put'?store.put(bank,'current'):store[action]('current')
+   tx.oncomplete=()=>{db.close();resolve(op.result)}
+   tx.onabort=()=>{db.close();reject(tx.error)}
+  }
+ })
+}
+function validBank(bytes){
+ if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==217356)return false
+ const values=new Float32Array(bytes)
+ return values.every(v=>Number.isFinite(v)&&Math.abs(v)<10000)&&values.some(v=>Math.abs(v)>.001)
+}
+let bankRevision=0
+$('factory').onclick=async()=>{
+ bankRevision++
+ selectBank(null)
+ try{await bankStore('delete')}catch{$('bankState').textContent='Clear site data to remove the saved bank.'}
+}
 $('bankButton').onclick=()=>$('bankFile').click()
 $('bankFile').onchange=async e=>{
  const file=e.target.files[0]
  if(!file)return
- e.target.value=''
+ const revision=++bankRevision
  try{
   if(file.size!==217356)throw Error()
   const bytes=await file.arrayBuffer()
-  const values=new Float32Array(bytes)
-  if(!values.every(v=>Number.isFinite(v)&&Math.abs(v)<10000)||!values.some(v=>Math.abs(v)>.001))throw Error()
+  if(revision!==bankRevision)return
+  if(!validBank(bytes))throw Error()
   selectBank(bytes)
- }catch{$('bankState').textContent='Choose a Kaolan tone bank for all three channels.'}
+  try{
+   await bankStore('put',bytes)
+   if(revision===bankRevision)$('bankState').textContent='NAM bank saved in this browser.'
+  }catch{$('bankState').textContent='Bank loaded for this tab only.'}
+ }catch{$('bankState').textContent='Choose a valid Kaolan .voices bank.'}
+ finally{e.target.value=''}
 }
+bankStore('get').then(bytes=>{
+ if(!bankRevision&&session==='off'&&validBank(bytes))selectBank(bytes)
+}).catch(()=>{$('bankState').textContent='Local storage unavailable. You can still open a bank for this tab.'})

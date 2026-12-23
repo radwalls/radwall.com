@@ -100,6 +100,9 @@ class Kaolan extends AudioWorkletProcessor{
   this.env=this.gate=this.comp=this.hold=this.frames=this.pin=this.pout=this.mix=this.phase=this.power=0
   this.lag=this.next=this.v[13]*48;this.fade=1
   this.input=db(config.input);this.output=db(config.output);this.configure(config)
+  // Initialise the full model with silence before the node is connected.
+  if(this.e)for(let j=0;j<65;j++)this.e.amp(config.mode,+config.lite,128)
+  this.power=+config.listen
   this.port.onmessage=({data:m})=>{
    if(m.config)this.configure(m.config)
    if(m.probe){this.signal=m.probe;this.capture=new Float32Array(105600);this.pos=0}

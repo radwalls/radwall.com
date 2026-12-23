@@ -7,7 +7,7 @@
 <title>Kaolan · Radwall</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="mark.svg">
-<script defer src="presets.js"></script><script defer src="probe.js"></script><script defer src="main.js"></script>
+<script defer src="presets.js"></script><script defer src="probe.js"></script><script defer src="main.js?v=4"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -15,7 +15,7 @@
 <symbol id="wave" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></symbol>
 <symbol id="gear" viewBox="0 0 24 24"><path d="M3 6h10m4 0h4M3 12h3m4 0h11M3 18h12m4 0h2"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
-<symbol id="cab" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8" cy="8" r="2.6"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/><circle cx="16" cy="16" r="2.6"/></symbol>
+<symbol id="cabIcon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><circle cx="8" cy="8" r="2.6"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/><circle cx="16" cy="16" r="2.6"/></symbol>
 <symbol id="cho" viewBox="0 0 24 24"><path d="M1 18c7 0 8-12 13-12s6 6 9 6M1 9c4 0 6 9 10 9S16 8 23 7"/></symbol>
 <symbol id="dly" viewBox="0 0 24 24"><path d="M2 2v20M7 4v16M12 6v12M17 8v8M22 10v4"/></symbol>
 <symbol id="rev" viewBox="0 0 24 24"><path d="M2 9v6M6 5v14M10 2v20M14 7v10M18 4v16M22 10v4"/></symbol>
@@ -49,7 +49,7 @@
 </section>
 <section class="amp" aria-label="Amplifier" id="amp"></section>
 <section class="modules">
-<article class="cab"><h2><svg><use href="#cab"/></svg>Cabinet</h2><div class="cabsel"><select id="cab" aria-label="Cabinet"><option value="0">4×12 · Center + edge</option><option value="1">4×12 · Focus</option><option value="2">Cabinet off</option></select></div><div class="row" id="cabRow"></div></article>
+<article class="cab"><h2><svg><use href="#cabIcon"/></svg>Cabinet</h2><div class="cabsel"><select id="cab" aria-label="Cabinet"><option value="0">4×12 · Center + edge</option><option value="1">4×12 · Focus</option><option value="2">Cabinet off</option></select></div><div class="row" id="cabRow"></div></article>
 <article><h2><svg><use href="#cho"/></svg>Chorus<button role="switch" aria-label="Chorus" data-toggle="20"></button></h2><div id="chorusWave" class="graph"></div><div class="row" id="chorusRow"></div></article>
 <article><h2><svg><use href="#dly"/></svg>Delay<button role="switch" aria-label="Delay" data-toggle="21"></button></h2><div id="delayWave" class="graph"></div><div class="row" id="delayRow"></div></article>
 <article><h2><svg><use href="#rev"/></svg>Reverb<button role="switch" aria-label="Reverb" data-toggle="22"></button></h2><div id="roomWave" class="graph"></div><div class="row" id="roomRow"></div></article>
@@ -65,9 +65,9 @@
 <label>Output device<select id="sink"><option value="default">System default</option></select></label>
 <label>Amp quality<select id="quality"><option value="full">Full · 4× oversampling</option><option value="lite">Lite · Lower CPU</option></select></label>
 <details id="local"><summary>Local tone bank</summary>
- <p>Open a Kaolan .voices file from this device. It stays in this tab. Changing banks stops audio.</p>
+ <p>Choose Kaolan.voices to use the original plug-in tones. This browser remembers your bank locally. Changing banks stops audio.</p>
  <input type="file" id="bankFile" accept=".voices,.bin" hidden>
- <button id="bankButton">Open tone bank</button> <button id="factory" hidden>Use built-in tones</button>
+ <button id="bankButton">Open tone bank</button> <button id="factory" hidden>Forget bank</button>
  <p role="status" id="bankState"></p></details>
 <div id="levels" class="row"></div>
 <p id="ioState"></p><button id="monitor" aria-pressed="false" hidden>Enable monitor</button>
