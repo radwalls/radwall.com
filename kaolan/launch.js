@@ -12,7 +12,7 @@
   try {
     status.textContent = 'Opening your studio…'
     const key = await crypto.subtle.importKey('raw', unpack(token), 'AES-GCM', false, ['decrypt'])
-    const res = await fetch('./studio.bin', {credentials:'omit',cache:'no-store'})
+    const res = await fetch('./studio.bin?v=2', {credentials:'omit',cache:'no-store'})
     if (!res.ok) throw Error('bundle unavailable')
     const payload = new Uint8Array(await res.arrayBuffer())
     const bytes = await crypto.subtle.decrypt({name:'AES-GCM',iv:payload.subarray(0,12)},key,payload.subarray(12))
@@ -24,7 +24,7 @@
     const read = file => new TextDecoder().decode(unpack(files[file][1]))
     const inline = (src,name) => src.replaceAll(name,urls[name])
     const sheet = document.createElement('style')
-    sheet.textContent = ['type/Aquifer.otf','type/Subway_Haze_1.1.ttf','umbra.png'].reduce(inline,read('style.css'))
+    sheet.textContent = Object.keys(urls).filter(name=>/\.(woff2|otf|ttf|png)$/.test(name)).reduce(inline,read('style.css'))
     document.head.append(sheet)
     const icon = document.createElement('link')
     icon.rel='icon'
