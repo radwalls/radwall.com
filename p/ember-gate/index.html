@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src https://*.trycloudflare.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Private session</title>
+<style>
+html,body,iframe{margin:0;width:100%;height:100%;border:0;background:#090d0e;color:#eee9df}
+body{display:grid;place-items:center;font:16px system-ui;text-align:center;overflow:hidden}
+main{max-width:32em;padding:2em}h1{font:normal 2.2rem Georgia,serif}p{color:#bfc6c5;line-height:1.6}
+iframe{position:fixed;inset:0;visibility:hidden}
+</style>
+</head>
+<body>
+<main><h1>Private session</h1><p>Open the full invitation from your host.</p></main>
+<script>
+(async()=>{
+ const status=document.querySelector('p');
+ const input=location.hash.slice(1);
+ history.replaceState(null,'',location.pathname);
+ if(!input)return;
+ const parts=input.split('.');
+ const [name,key,sig]=parts;
+ const expired=()=>status.textContent='This invitation is invalid or the host is offline. Ask for a fresh link.';
+ if(parts.length!==3||!/^[a-z0-9-]{4,95}$/.test(name)||!/^[-_\w]{43}$/.test(key)||!/^[-_\w]{86}$/.test(sig))return expired();
+ try{
+ const p=await crypto.subtle.importKey('jwk',{"kty":"EC","x":"LrDfFHg7R9PE-lhLVpkClbP3XdkI6i7oU0w0g1vXHjo","y":"ERGF8kmf0StNKkxzguHmB4mXYejL-IXxflOzCvpV7qQ","crv":"P-256"},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ const signature=Uint8Array.from(atob(sig.replace(/-/g,'+').replace(/_/g,'/')+'=='),c=>c.charCodeAt(0));
+ if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},p,signature,new TextEncoder().encode(name+'.'+key)))return expired();
+ }catch{return expired()}
+ status.textContent='Connecting to the host…';
+ const target='https://'+name+'.trycloudflare.com';
+ const frame=document.createElement('iframe');
+ frame.title='Private playtest';frame.allow='autoplay; fullscreen; gamepad; keyboard-map';frame.referrerPolicy='no-referrer';
+ frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');frame.allowFullscreen=true;
+ let ready=false;
+ const timer=setTimeout(()=>{if(!ready){frame.remove();expired()}},25000);
+ window.addEventListener('message',event=>{
+   if(event.origin!==target||event.source!==frame.contentWindow)return;
+   if(event.data==='ready'){frame.contentWindow.postMessage({invite:key},target)}
+   if(event.data==='admitted'){ready=true;clearTimeout(timer);frame.style.visibility='visible';document.querySelector('main').hidden=true;frame.focus()}
+   if(event.data==='denied'){clearTimeout(timer);frame.remove();expired()}
+ });
+ frame.src=target+'/';document.body.append(frame);
+})()
+</script></body></html>
